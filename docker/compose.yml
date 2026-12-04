@@ -801,6 +801,7 @@ services:
       COPILOT_LLM_BASE_URL: ${COPILOT_LLM_BASE_URL:-https://api.deepseek.com/v1}
       COPILOT_LLM_MODEL: ${COPILOT_LLM_MODEL:-deepseek-chat}
       COPILOT_LLM_API_KEY: ${COPILOT_LLM_API_KEY:-}
+      COPILOT_LLM_COMPAT: ${COPILOT_LLM_COMPAT:-}
       COPILOT_SETTINGS_PATH: /data/model-config.json
       COPILOT_IMPORT_HISTORY_PATH: /data/data-imports.json
       COPILOT_KN_INCLUDE_EXTRA_TYPES: ${COPILOT_KN_INCLUDE_EXTRA_TYPES:-1}
