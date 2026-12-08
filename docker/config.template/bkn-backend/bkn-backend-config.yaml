@@ -14,6 +14,12 @@ server:
   proxySyncLeaseSeconds: 60
   proxySyncMaxAttempts: 12
   proxyOutboxCleanupInterval: 3600
+  # 实例创建/更新后自动执行匹配规则的 outbox worker；缺失时按 true 处理。
+  ruleTriggerWorkerEnabled: true
+  ruleTriggerWorkerCount: 2
+  ruleTriggerPollInterval: 1
+  ruleTriggerLeaseSeconds: 600
+  ruleTriggerMaxAttempts: 3
 log:
   logLevel: debug
   developMode: false
