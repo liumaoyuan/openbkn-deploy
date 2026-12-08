@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Create the Data Ingestion control database when deployment preconfigures it.
+"""Provision the platform-internal MariaDB control database.
 
-An empty DATA_INGESTION_DATABASE_URL intentionally leaves the control database
-uninitialized so an administrator can configure it from Studio on first login.
+Standard deployments keep the control database inside the bundled MariaDB. The
+application creates its schema and platform metadata on startup; Studio does not
+expose an external control-database setup flow.
 """
 
 from __future__ import annotations
@@ -77,7 +78,7 @@ def main() -> None:
                 engine = None
             time.sleep(2)
     if engine is None:
-        raise RuntimeError(f"外部 MySQL/MariaDB 连接失败: {last_error}")
+        raise RuntimeError(f"内部控制库 MariaDB 连接失败: {last_error}")
     try:
         with engine.connect().execution_options(
             isolation_level="AUTOCOMMIT"
