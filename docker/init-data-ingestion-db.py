@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Create the Data Ingestion control database when deployment preconfigures it.
+"""Provision the platform-internal MariaDB control database.
 
-An empty DATA_INGESTION_DATABASE_URL intentionally leaves the control database
-uninitialized so an administrator can configure it from Studio on first login.
+Standard deployments keep the control database inside the bundled MariaDB. The
+application creates its schema and platform metadata on startup; Studio does not
+expose an external control-database setup flow.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import time
+from urllib.parse import quote
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -17,10 +19,29 @@ from sqlalchemy.engine import make_url
 
 def main() -> None:
     value = os.getenv("DATA_INGESTION_DATABASE_URL", "").strip()
+    internal_enabled = os.getenv(
+        "DATA_INGESTION_INTERNAL_CONTROL_DATABASE",
+        "false",
+    ).strip().lower() in {"1", "true", "yes"}
+    if internal_enabled:
+        password = os.getenv("MARIADB_PASSWORD", "").strip()
+        if not password:
+            raise RuntimeError("内部控制库缺少 MARIADB_PASSWORD")
+        host = os.getenv("MARIADB_HOST", "mariadb").strip() or "mariadb"
+        port = os.getenv("MARIADB_PORT", "3306").strip() or "3306"
+        user = os.getenv("MARIADB_USER", "jiuge-bkn").strip() or "jiuge-bkn"
+        database = (
+            os.getenv("DATA_INGESTION_CONTROL_DATABASE_NAME", "adp").strip()
+            or "adp"
+        )
+        value = (
+            f"mysql+pymysql://{quote(user, safe='')}:{quote(password, safe='')}"
+            f"@{host}:{port}/{database}?charset=utf8mb4"
+        )
     if not value:
         print(
-            "DATA_INGESTION_DATABASE_URL is empty; "
-            "control database initialization will be performed in Studio."
+            "Internal control database is disabled and no control database URL "
+            "was provided."
         )
         return
 
@@ -57,7 +78,7 @@ def main() -> None:
                 engine = None
             time.sleep(2)
     if engine is None:
-        raise RuntimeError(f"外部 MySQL/MariaDB 连接失败: {last_error}")
+        raise RuntimeError(f"内部控制库 MariaDB 连接失败: {last_error}")
     try:
         with engine.connect().execution_options(
             isolation_level="AUTOCOMMIT"
