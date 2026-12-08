@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import time
+from urllib.parse import quote
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -17,10 +18,29 @@ from sqlalchemy.engine import make_url
 
 def main() -> None:
     value = os.getenv("DATA_INGESTION_DATABASE_URL", "").strip()
+    internal_enabled = os.getenv(
+        "DATA_INGESTION_INTERNAL_CONTROL_DATABASE",
+        "false",
+    ).strip().lower() in {"1", "true", "yes"}
+    if internal_enabled:
+        password = os.getenv("MARIADB_PASSWORD", "").strip()
+        if not password:
+            raise RuntimeError("内部控制库缺少 MARIADB_PASSWORD")
+        host = os.getenv("MARIADB_HOST", "mariadb").strip() or "mariadb"
+        port = os.getenv("MARIADB_PORT", "3306").strip() or "3306"
+        user = os.getenv("MARIADB_USER", "jiuge-bkn").strip() or "jiuge-bkn"
+        database = (
+            os.getenv("DATA_INGESTION_CONTROL_DATABASE_NAME", "adp").strip()
+            or "adp"
+        )
+        value = (
+            f"mysql+pymysql://{quote(user, safe='')}:{quote(password, safe='')}"
+            f"@{host}:{port}/{database}?charset=utf8mb4"
+        )
     if not value:
         print(
-            "DATA_INGESTION_DATABASE_URL is empty; "
-            "control database initialization will be performed in Studio."
+            "Internal control database is disabled and no control database URL "
+            "was provided."
         )
         return
 

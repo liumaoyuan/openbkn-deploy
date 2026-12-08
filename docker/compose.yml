@@ -619,8 +619,14 @@ services:
     pull_policy: never
     depends_on:
       config-init: {condition: service_completed_successfully}
+      mariadb: {condition: service_healthy}
     environment:
-      DATA_INGESTION_DATABASE_URL: ${DATA_INGESTION_DATABASE_URL:-}
+      DATA_INGESTION_INTERNAL_CONTROL_DATABASE: "true"
+      DATA_INGESTION_CONTROL_DATABASE_NAME: adp
+      MARIADB_HOST: mariadb
+      MARIADB_PORT: "3306"
+      MARIADB_USER: jiuge-bkn
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
     volumes:
       - ./init-data-ingestion-db.py:/init-data-ingestion-db.py:ro
     entrypoint: ["python"]
@@ -657,9 +663,14 @@ services:
       data-ingestion-files-init: {condition: service_completed_successfully}
     environment:
       APP_ENV: production
-      DATABASE_URL: ${DATA_INGESTION_DATABASE_URL:-}
+      DATA_INGESTION_INTERNAL_CONTROL_DATABASE: "true"
+      DATA_INGESTION_CONTROL_DATABASE_NAME: adp
+      MARIADB_HOST: mariadb
+      MARIADB_PORT: "3306"
+      MARIADB_USER: jiuge-bkn
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
       CONTROL_DATABASE_CONFIG_PATH: /data/config/control-database.json
-      CONTROL_DATABASE_BOOTSTRAP_ENABLED: "true"
+      CONTROL_DATABASE_BOOTSTRAP_ENABLED: "false"
       DATA_DIR: /data
       STORAGE_BACKEND: s3
       S3_ENDPOINT_URL: http://minio:9000
