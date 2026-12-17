@@ -1285,3 +1285,18 @@ SKILL 包用于把一组技能封装后上传，支持上传压缩包或粘贴 M
 ---
 
 > 本手册基于演示环境实测编写，截图和示例数据仅用于说明操作路径。实际使用时，请以本单位的业务规范、权限制度和数据安全要求为准。
+
+---
+
+## 附录 C：数据入库并发与 MariaDB 连接预算
+
+数据入库、自动扫描、Agent 批量和报文抽取共享数据库资源。默认配置按以下预算控制：
+
+- MariaDB `max_connections=200`，由容器启动参数 `--max-connections=${MARIADB_MAX_CONNECTIONS:-200}` 持久化；
+- 数据入库控制库及每个数据空间连接池默认 `DATA_INGESTION_DB_POOL_SIZE=8`、`DATA_INGESTION_DB_MAX_OVERFLOW=8`；
+- 全部引擎的理论连接上限由 `DATA_INGESTION_DB_TOTAL_CONNECTION_BUDGET=64` 统一约束，新增数据空间不会无限扩大连接数；
+- 普通入库总并发由 `INGESTION_TOTAL_CONCURRENCY=10` 统一控制，文件源、API 源和数据库源分别受 `FILESYSTEM_SOURCE_CONCURRENCY=6`、`API_SOURCE_CONCURRENCY=4`、`DATABASE_SOURCE_CONCURRENCY=3` 限制；
+- 数据库源按 `DATABASE_SOURCE_BATCH_SIZE=1000` 流式分批读取，单表默认上限 `DATABASE_SOURCE_MAX_ROWS=500000`；
+- 数据库背压默认在 `Threads_running >= 35` 或 `Threads_connected >= 140` 持续 15 秒后生效，并暂停低优先级自动扫描和重试任务。
+
+以上参数均可在部署目录 `.env` 中覆盖，也可通过 `docker/compose.yml` 中 `data-ingestion` 与 `mariadb` 服务配置持久化。
